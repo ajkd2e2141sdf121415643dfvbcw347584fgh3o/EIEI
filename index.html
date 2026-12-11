@@ -61,6 +61,7 @@ td.n,th.n{text-align:right}
 const SUPABASE_URL = 'https://lsernppjrqmbyqywkksm.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_MJ6BEjjVsswGm4iO2ZZsPQ_c0vdGoo0';
 const TIME_LIMIT = 30;
+const ADMIN_PASSWORD = '*-*'; // รหัสผู้ควบคุมเกม
 
 const Q = [
  {q:'ข้อใดไม่ใช่พื้นฐานในการจัดทำและพัฒนาหลักสูตร',o:['ปรัชญาการศึกษา','การเมือง การปกครอง','ภาษาและวรรณกรรม','วิทยาศาสตร์และเทคโนโลยี'],a:2,
@@ -91,7 +92,7 @@ function init(){
   else if(m){me=m;code=m.room_code;start()}
   else home();
 }
-function home(joinErr){
+function home(joinErr,adminErr){
   app.innerHTML=`<h1>Classroom Quiz Arena</h1><p class="sub">ตอบคำถามพร้อมกันทั้งห้อง ใครไวและแม่นที่สุดชนะ</p>
   <div class="card"><h2>เข้าร่วมเกม</h2>
    <label>ชื่อของคุณ</label><input id="nm" maxlength="20" autocomplete="off">
@@ -100,7 +101,7 @@ function home(joinErr){
    <label>เลือกสี</label><div class="row" style="margin:6px 0 16px">${COLS.map(c=>`<button class="sw ${c===pickCol?'on':''}" data-col="${c}" style="background:${c}" aria-label="สี ${c}"></button>`).join('')}</div>
    <p id="err" style="color:#b3261e;margin:0 0 10px">${joinErr||''}</p>
    <button class="big" id="join">เข้าห้อง</button></div>
-  <div class="card"><h2>สำหรับผู้ควบคุมเกม</h2><button class="big" id="mk">สร้างห้องใหม่</button></div>`;
+  <div class="card"><h2>สำหรับผู้ควบคุมเกม</h2><label>รหัสผู้ควบคุม</label><input id="ap" type="password" autocomplete="off"><p style="color:#b3261e;margin:0 0 10px">${adminErr||''}</p><button class="big" id="mk">สร้างห้องใหม่</button></div>`;
   document.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{pickAv=b.dataset.av;keep();home()});
   document.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{pickCol=b.dataset.col;keep();home()});
   function keep(){window._nm=$('#nm').value;window._cd=$('#cd').value}
@@ -108,6 +109,7 @@ function home(joinErr){
   $('#join').onclick=join; $('#mk').onclick=mkRoom;
 }
 async function mkRoom(){
+  if($('#ap').value!==ADMIN_PASSWORD){home('','รหัสผู้ควบคุมไม่ถูกต้อง');return}
   const c=String(Math.floor(1000+Math.random()*9000));
   const {error}=await sb.from('rooms').insert({code:c});
   if(error){alert('สร้างห้องไม่สำเร็จ: '+error.message);return}
@@ -199,6 +201,7 @@ function bind(){
   const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
   on('go',nextQ);on('rv',()=>setStatus('reveal'));on('nx',nextQ);on('fin',()=>setStatus('finished'));
   on('csv',dlCSV);on('xls',dlXLSX);
+  on('del',async()=>{if(!confirm('ลบห้อง '+code+' พร้อมผู้เล่นและคำตอบทั้งหมด? กู้คืนไม่ได้'))return;const {error}=await sb.from('rooms').delete().eq('code',code);if(error){alert('ลบไม่สำเร็จ: '+error.message);return}ls.set('qa_admin',null);location.reload()});
   on('new',()=>{if(confirm('ปิดห้องนี้และกลับหน้าแรก?')){ls.set('qa_admin',null);location.reload()}});
   on('leave',()=>{ls.set('qa_me',null);location.reload()});
 }
@@ -220,6 +223,7 @@ function renderAdmin(){
   } else h+=`<h1>FINAL LEADERBOARD</h1>${podium()}<div class="card"><h2>คะแนนผู้เล่นทั้งหมด</h2>${board(true)}
      <div class="row" style="margin-top:14px"><button id="xls">ดาวน์โหลด Excel (.xlsx)</button><button class="alt" id="csv">ดาวน์โหลด CSV</button></div></div>
      <button class="alt big" id="new">ปิดห้องและกลับหน้าแรก</button>`;
+  h+=`<p style="margin-top:24px"><button class="alt" id="del" style="background:var(--cor);color:#fff">ลบห้องนี้</button></p>`;
   app.innerHTML=h;
 }
 function renderPlayer(){
