@@ -44,13 +44,20 @@ button:disabled{opacity:.5;cursor:default}
 .podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:20px 0}
 .pod{flex:1;max-width:200px;border-radius:16px 16px 0 0;text-align:center;padding:14px 6px;color:#13302F}
 .pod .e{font-size:2.6rem}.pod .n{font-weight:700;overflow-wrap:anywhere}
-.p1{background:var(--yel);height:230px}.p2{background:#d9e2e0;height:185px}.p3{background:#f0b27a;height:160px}
+.p1{background:var(--yel);height:340px}.p2{background:#d9e2e0;height:290px}.p3{background:#f0b27a;height:265px}.pod svg{max-width:100%;height:auto}
 table{width:100%;border-collapse:collapse}
 th,td{padding:9px 6px;text-align:left;border-bottom:1px solid #d5dfdd}
 td.n,th.n{text-align:right}
 .wrap{overflow-x:auto}
 .me td{background:#fff6d8;font-weight:700}
 .big-emoji{font-size:3.5rem;text-align:center}
+td svg,.chip svg{vertical-align:middle}.chip{display:inline-flex;align-items:center;gap:6px}
+.cr{display:grid;grid-template-columns:1fr 1.3fr;gap:16px;align-items:start}
+.pv{background:radial-gradient(circle at 50% 40%,#fff,#d7ebe8);border-radius:18px;padding:12px;text-align:center;position:sticky;top:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.tabs button{padding:8px 12px;font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px;margin-bottom:12px}
+.it{padding:2px;background:#e7eeec;color:var(--cardink);border:3px solid transparent;border-radius:14px;font-size:.8rem}.it.on{border-color:var(--cardink);background:#fff6d8}
+@media (max-width:600px){.cr{grid-template-columns:1fr}.pv{position:static}}
 @media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
 </style>
 </head>
@@ -76,13 +83,127 @@ const Q = [
   e:'ปัจจัยด้านเศรษฐกิจ การเมือง และการปกครอง มีบทบาทสำคัญในการกำหนดกรอบนโยบายและทิศทางการผลิตผู้เรียนให้มีสมรรถนะตรงตามความต้องการของตลาดแรงงานและการพัฒนาประเทศ'}
 ];
 const LET=['ก','ข','ค','ง'];
-const AVS=['🦊','🐼','🐯','🐸','🦄','🐙','🦉','🐧','🐳','🦖','🐱','🐵'];
-const COLS=['#FF6B5B','#FFC93C','#5BC0EB','#9BC53D','#C77DFF','#FF9F1C'];
 
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sb, code=null, isAdmin=false, room=null, players=[], answers=[], me=null, busy=false, pickAv=AVS[0], pickCol=COLS[0], revealing=false, ch=null;
+let sb, code=null, isAdmin=false, room=null, players=[], answers=[], me=null, busy=false, revealing=false, ch=null;
 const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// ====== ระบบแต่งตัวละคร (SVG แบบซ้อนชั้น: เพิ่มของใหม่ได้โดยเพิ่มรายการในตารางด้านล่าง ไม่ต้องแก้ตัววาด) ======
+const CH={
+ cat:{c:'#FFB14A',e:'tri',i:'#FFB6C1',m:1}, dog:{c:'#D9A66B',d:'#8B5A2B',e:'flop',m:1},
+ fox:{c:'#FF7A2F',e:'tri',i:'#FFF3E0',m:1,b:'#FFF3E0'}, panda:{c:'#FFFFFF',e:'round',i:'#222',m:1,p:1},
+ bear:{c:'#A9714B',e:'round',i:'#6B4226',m:1}, rabbit:{c:'#F3E9F7',e:'long',i:'#FFB6C9',m:1},
+ penguin:{c:'#2E3A59',e:'',b:'#fff',pg:1}, frog:{c:'#6FCB5B',e:'bump',b:'#C8F0A8'},
+ dino:{c:'#4DB6AC',d:'#2E8B80',e:'spikes',b:'#B2DFDB'}, alien:{c:'#9B7BFF',e:'ant'},
+ robot:{c:'#B0BEC5',d:'#607D8B',e:'ant',r:1}, human:{c:'#F5C9A0',e:''}};
+const E=(x,y)=>`<circle cx="${x}" cy="${y}" r="9" fill="#fff"/><circle cx="${x}" cy="${y}" r="6" fill="#1b1b1b"/><circle cx="${x+2}" cy="${y-2}" r="2" fill="#fff"/>`;
+const EXP={
+ happy:E(80,94)+E(120,94)+`<path d="M88 124 Q100 138 112 124Z" fill="#7a2b2b" stroke="#3b2a2a" stroke-width="2"/>`,
+ wow:E(80,92)+E(120,92)+`<ellipse cx="100" cy="130" rx="7" ry="9" fill="#7a2b2b"/>`,
+ wink:E(80,94)+`<path d="M110 94 Q120 86 130 94" fill="none" stroke="#1b1b1b" stroke-width="4" stroke-linecap="round"/><path d="M90 126 Q102 136 114 122" fill="none" stroke="#3b2a2a" stroke-width="3" stroke-linecap="round"/>`,
+ sleepy:`<path d="M70 96 Q80 104 90 96M110 96 Q120 104 130 96" fill="none" stroke="#1b1b1b" stroke-width="4" stroke-linecap="round"/><ellipse cx="100" cy="128" rx="5" ry="4" fill="#7a2b2b"/><text x="140" y="62" font-size="18" font-weight="800" fill="#5BC0EB">z</text>`};
+const HAT={
+ crown:`<path d="M66 56 L72 30 L86 46 L100 26 L114 46 L128 30 L134 56Z" fill="#FFC93C" stroke="#E0A100" stroke-width="3"/>`,
+ cap:`<path d="M58 62 Q100 20 142 62Z" fill="#E53935"/><path d="M120 60 Q160 58 164 68 L124 68Z" fill="#B71C1C"/>`,
+ wizard:`<path d="M60 62 L100 -4 L140 62Z" fill="#5E35B1"/><ellipse cx="100" cy="62" rx="48" ry="8" fill="#4527A0"/><circle cx="100" cy="30" r="4" fill="#FFD54F"/>`,
+ party:`<path d="M76 58 L100 8 L124 58Z" fill="#FF6B5B"/><circle cx="100" cy="8" r="6" fill="#FFC93C"/><path d="M84 42 L116 42" stroke="#fff" stroke-width="4"/>`,
+ beanie:`<path d="M58 62 Q58 20 100 20 Q142 20 142 62Z" fill="#26A69A"/><rect x="54" y="56" width="92" height="12" rx="6" fill="#00796B"/><circle cx="100" cy="18" r="8" fill="#fff"/>`,
+ tophat:`<rect x="76" y="14" width="48" height="46" fill="#263238"/><rect x="58" y="56" width="84" height="10" rx="5" fill="#263238"/><rect x="76" y="44" width="48" height="8" fill="#E53935"/>`,
+ cowboy:`<path d="M72 60 Q76 26 100 30 Q124 26 128 60Z" fill="#A1743B"/><path d="M44 62 Q100 78 156 62 Q140 52 100 56 Q60 52 44 62Z" fill="#8D6230"/>`,
+ santa:`<path d="M60 62 Q64 18 108 24 Q132 28 150 52 L142 62Z" fill="#E53935"/><rect x="56" y="56" width="90" height="12" rx="6" fill="#fff"/><circle cx="150" cy="52" r="8" fill="#fff"/>`,
+ headband:`<path d="M52 70 Q100 30 148 70" fill="none" stroke="#FF4081" stroke-width="8"/><circle cx="100" cy="46" r="8" fill="#FFC93C"/>`,
+ chef:`<circle cx="80" cy="36" r="18" fill="#fff"/><circle cx="120" cy="36" r="18" fill="#fff"/><circle cx="100" cy="28" r="20" fill="#fff"/><rect x="74" y="44" width="52" height="20" fill="#fff"/>`,
+ pirate:`<path d="M56 62 Q100 8 144 62Z" fill="#212121"/><circle cx="100" cy="40" r="8" fill="#fff"/><circle cx="97" cy="39" r="2" fill="#212121"/><circle cx="103" cy="39" r="2" fill="#212121"/>`,
+ flower:`<g transform="translate(134 54)" fill="#FF80AB"><circle cy="-9" r="7"/><circle cy="9" r="7"/><circle cx="-9" r="7"/><circle cx="9" r="7"/><circle r="5" fill="#FFEB3B"/></g>`,
+ halo:`<ellipse cx="100" cy="36" rx="30" ry="8" fill="none" stroke="#FFD54F" stroke-width="6"/>`,
+ horns:`<path d="M66 56 Q56 28 74 20 Q74 44 84 52Z M134 56 Q144 28 126 20 Q126 44 116 52Z" fill="#E53935"/>`,
+ helmet:`<path d="M54 70 Q54 16 100 16 Q146 16 146 70Z" fill="#FFB300"/><rect x="92" y="14" width="16" height="30" fill="#FFCA28"/>`};
+const HAIR={
+ bob:`<path d="M46 100 Q40 40 100 40 Q160 40 154 100 L140 100 Q140 66 100 62 Q60 66 60 100Z" fill="#5D4037"/>`,
+ spiky:`<path d="M56 70 L52 38 L74 52 L84 28 L100 50 L116 28 L126 52 L148 38 L144 70 Q100 50 56 70Z" fill="#212121"/>`,
+ curly:`<g fill="#8D5524"><circle cx="64" cy="62" r="15"/><circle cx="84" cy="52" r="16"/><circle cx="108" cy="50" r="16"/><circle cx="130" cy="58" r="16"/><circle cx="142" cy="74" r="12"/></g>`,
+ long:`<path d="M44 130 Q36 40 100 40 Q164 40 156 130 L142 130 Q146 70 100 64 Q54 70 58 130Z" fill="#FFB300"/>`,
+ mohawk:`<path d="M90 62 L92 24 L100 40 L108 24 L110 62Z" fill="#E91E63"/>`,
+ ponytail:`<path d="M54 80 Q60 44 100 44 Q140 44 146 80 Q100 62 54 80Z" fill="#6D4C41"/><path d="M146 66 Q176 70 168 112 Q156 90 142 84Z" fill="#6D4C41"/>`,
+ pigtails:`<path d="M54 80 Q60 44 100 44 Q140 44 146 80 Q100 62 54 80Z" fill="#FF7043"/><circle cx="46" cy="98" r="14" fill="#FF7043"/><circle cx="154" cy="98" r="14" fill="#FF7043"/>`,
+ swoop:`<path d="M58 66 Q100 34 148 56 Q120 50 100 68 Q80 58 58 66Z" fill="#9C27B0"/>`};
+const GL={
+ round:`<g fill="none" stroke="#222" stroke-width="4"><circle cx="80" cy="94" r="15"/><circle cx="120" cy="94" r="15"/><path d="M95 94 H105"/></g>`,
+ square:`<g fill="none" stroke="#1565C0" stroke-width="4"><rect x="64" y="80" width="32" height="28" rx="4"/><rect x="104" y="80" width="32" height="28" rx="4"/><path d="M96 92 H104"/></g>`,
+ shades:`<g fill="#111"><rect x="64" y="82" width="34" height="22" rx="8"/><rect x="102" y="82" width="34" height="22" rx="8"/></g><path d="M98 90 H102" stroke="#111" stroke-width="4"/>`,
+ heart:`<g fill="#FF4081" stroke="#C2185B" stroke-width="2"><path transform="translate(80 94) scale(1.5)" d="M0 8 C-16 -4 -9 -14 0 -6 C9 -14 16 -4 0 8Z"/><path transform="translate(120 94) scale(1.5)" d="M0 8 C-16 -4 -9 -14 0 -6 C9 -14 16 -4 0 8Z"/></g>`,
+ star:`<g fill="#FFC93C" stroke="#E0A100" stroke-width="2"><polygon transform="translate(80 94) scale(1.3)" points="0,-12 3.5,-4 12,-4 5,2 8,11 0,5 -8,11 -5,2 -12,-4 -3.5,-4"/><polygon transform="translate(120 94) scale(1.3)" points="0,-12 3.5,-4 12,-4 5,2 8,11 0,5 -8,11 -5,2 -12,-4 -3.5,-4"/></g>`,
+ goggles:`<g fill="#80D8FF" fill-opacity=".5" stroke="#FF9800" stroke-width="5"><circle cx="80" cy="94" r="16"/><circle cx="120" cy="94" r="16"/></g><path d="M48 94 H64 M136 94 H152" stroke="#FF9800" stroke-width="5"/>`,
+ nerd:`<g fill="#fff" fill-opacity=".35" stroke="#5D4037" stroke-width="6"><rect x="64" y="80" width="32" height="28" rx="8"/><rect x="104" y="80" width="32" height="28" rx="8"/></g><path d="M96 92 H104" stroke="#5D4037" stroke-width="5"/>`,
+ monocle:`<circle cx="120" cy="94" r="16" fill="none" stroke="#FFB300" stroke-width="4"/><path d="M134 104 Q146 140 130 160" fill="none" stroke="#FFB300" stroke-width="2"/>`};
+const BODY=c=>`<path d="M52 200 Q50 142 100 132 Q150 142 148 200Z" fill="${c}"/>`;
+const OUT={
+ tee_blue:BODY('#42A5F5'), tee_red:BODY('#EF5350'), tee_green:BODY('#66BB6A'),
+ stripes:BODY('#fff')+`<g stroke="#1E3A8A" stroke-width="6"><path d="M70 150H130M60 163H140M56 176H144M54 189H146"/></g>`,
+ hoodie_y:BODY('#FFCA28')+`<path d="M76 134 Q100 160 124 134" fill="none" stroke="#fff" stroke-width="3"/><rect x="80" y="170" width="40" height="18" rx="6" fill="#F9A825"/>`,
+ hoodie_p:BODY('#AB47BC')+`<path d="M76 134 Q100 160 124 134" fill="none" stroke="#fff" stroke-width="3"/><rect x="80" y="170" width="40" height="18" rx="6" fill="#8E24AA"/>`,
+ suit:BODY('#37474F')+`<path d="M88 134 L100 160 L112 134Z" fill="#fff"/><path d="M100 150 L94 170 L100 182 L106 170Z" fill="#E53935"/>`,
+ jersey:BODY('#FB8C00')+`<text x="100" y="178" font-size="26" font-weight="800" text-anchor="middle" fill="#fff" font-family="Prompt,sans-serif">10</text>`,
+ dress:`<path d="M56 134 Q100 128 144 134 L172 200 L28 200Z" fill="#F48FB1"/><rect x="66" y="150" width="68" height="8" fill="#EC407A"/>`,
+ overalls:BODY('#fff')+`<path d="M64 200 L66 150 L134 150 L136 200Z" fill="#1E88E5"/><rect x="72" y="134" width="8" height="20" fill="#1E88E5"/><rect x="120" y="134" width="8" height="20" fill="#1E88E5"/><circle cx="76" cy="154" r="3" fill="#FFC93C"/><circle cx="124" cy="154" r="3" fill="#FFC93C"/>`,
+ hero:BODY('#E53935')+`<polygon transform="translate(100 168) scale(1.4)" points="0,-12 3.5,-4 12,-4 5,2 8,11 0,5 -8,11 -5,2 -12,-4 -3.5,-4" fill="#FFC93C"/>`,
+ lab:BODY('#fff')+`<path d="M100 134 L100 200" stroke="#B0BEC5" stroke-width="3"/><path d="M88 134 L100 156 L112 134Z" fill="#CFD8DC"/>`};
+const ACC={
+ bowtie:`<path d="M100 140 L80 130 L80 150Z M100 140 L120 130 L120 150Z" fill="#E53935"/><circle cx="100" cy="140" r="5" fill="#B71C1C"/>`,
+ scarf:`<path d="M62 138 Q100 158 138 138 L138 150 Q100 170 62 150Z" fill="#FF7043"/><rect x="120" y="148" width="14" height="32" rx="5" fill="#FF7043"/>`,
+ phones:`<path d="M54 100 Q54 36 100 36 Q146 36 146 100" fill="none" stroke="#37474F" stroke-width="8"/><rect x="44" y="90" width="16" height="30" rx="7" fill="#EF5350"/><rect x="140" y="90" width="16" height="30" rx="7" fill="#EF5350"/>`,
+ medal:`<path d="M88 134 L100 160 L112 134" fill="none" stroke="#1E88E5" stroke-width="5"/><circle cx="100" cy="166" r="11" fill="#FFC93C" stroke="#E0A100" stroke-width="3"/>`,
+ necklace:`<path d="M74 138 Q100 168 126 138" fill="none" stroke="#F06292" stroke-width="7" stroke-dasharray="1 8" stroke-linecap="round"/>`,
+ badge:`<polygon points="74,148 77,156 86,156 79,161 82,170 74,165 66,170 69,161 62,156 71,156" fill="#FFC93C" stroke="#E0A100"/>`,
+ bow:`<path d="M138 56 L156 46 L156 70Z M138 56 L120 46 L120 70Z" fill="#FF4081"/><circle cx="138" cy="58" r="5" fill="#C2185B"/>`,
+ mustache:`<path d="M100 120 Q88 112 74 122 Q88 130 100 124 Q112 130 126 122 Q112 112 100 120Z" fill="#4E342E"/>`,
+ wings:``, cape:`<circle cx="100" cy="136" r="5" fill="#FFC93C"/>`};
+const ACCB={
+ wings:`<path d="M60 150 Q10 110 14 160 Q30 190 62 176Z M140 150 Q190 110 186 160 Q170 190 138 176Z" fill="#E1F5FE" stroke="#81D4FA" stroke-width="3"/>`,
+ cape:`<path d="M56 134 L30 200 L170 200 L144 134Z" fill="#7E57C2"/>`};
+const AC={};
+function parseAv(a){if(a&&typeof a==='object')return a;try{if(a&&a[0]==='{')return JSON.parse(a)}catch(e){}return {c:'fox',exp:'happy'}}
+function avInner(a){
+  const k=CH[a.c]||CH.fox, c=k.c, d=k.d||c;
+  const ear={
+   tri:`<path d="M52 66 L56 20 L90 50Z M148 66 L144 20 L110 50Z" fill="${c}"/><path d="M60 52 L62 32 L78 48Z M140 52 L138 32 L122 48Z" fill="${k.i}"/>`,
+   flop:`<ellipse cx="46" cy="96" rx="16" ry="34" fill="${d}" transform="rotate(12 46 96)"/><ellipse cx="154" cy="96" rx="16" ry="34" fill="${d}" transform="rotate(-12 154 96)"/>`,
+   round:`<circle cx="58" cy="56" r="20" fill="${k.i}"/><circle cx="142" cy="56" r="20" fill="${k.i}"/>`,
+   long:`<ellipse cx="74" cy="26" rx="14" ry="38" fill="${c}"/><ellipse cx="126" cy="26" rx="14" ry="38" fill="${c}"/><ellipse cx="74" cy="30" rx="7" ry="26" fill="${k.i}"/><ellipse cx="126" cy="30" rx="7" ry="26" fill="${k.i}"/>`,
+   bump:`<circle cx="70" cy="52" r="18" fill="${c}"/><circle cx="130" cy="52" r="18" fill="${c}"/>`,
+   spikes:`<path d="M70 54 L80 30 L92 50Z M94 48 L106 24 L118 48Z M120 50 L130 30 L140 56Z" fill="${d}"/>`,
+   ant:`<path d="M84 52 L74 22 M116 52 L126 22" stroke="#6C4DD6" stroke-width="4"/><circle cx="74" cy="22" r="7" fill="#FFEB3B"/><circle cx="126" cy="22" r="7" fill="#FFEB3B"/>`}[k.e]||'';
+  const head=k.r?`<rect x="46" y="48" width="108" height="100" rx="22" fill="${c}" stroke="${d}" stroke-width="4"/>`:`<ellipse cx="100" cy="98" rx="55" ry="50" fill="${c}"/>`;
+  const f=(k.p?`<ellipse cx="80" cy="94" rx="15" ry="18" fill="#222" transform="rotate(-20 80 94)"/><ellipse cx="120" cy="94" rx="15" ry="18" fill="#222" transform="rotate(20 120 94)"/>`:'')
+   +(k.m?`<ellipse cx="100" cy="120" rx="24" ry="17" fill="#fff" opacity=".75"/><ellipse cx="100" cy="111" rx="7" ry="5" fill="#3b2a2a"/>`:'')
+   +(k.pg?`<ellipse cx="100" cy="108" rx="40" ry="34" fill="#fff"/><path d="M93 106 L107 106 L100 116Z" fill="#FFA000"/>`:'')
+   +(k.r?`<rect x="60" y="62" width="80" height="6" rx="3" fill="${d}"/>`:'')
+   +`<circle cx="62" cy="112" r="8" fill="#FF8A80" opacity=".35"/><circle cx="138" cy="112" r="8" fill="#FF8A80" opacity=".35"/>`;
+  return (ACCB[a.acc]||'')+ear+`<ellipse cx="100" cy="168" rx="48" ry="42" fill="${c}"/>`+(k.b?`<ellipse cx="100" cy="172" rx="30" ry="32" fill="${k.b}"/>`:'')
+   +(OUT[a.outfit]||'')+head+f+(EXP[a.exp]||EXP.happy)+(HAIR[a.hair]||'')+(GL[a.glasses]||'')+(HAT[a.hat]||'')+(ACC[a.acc]||'');
+}
+function avSvg(a,s){
+  a=parseAv(a);const key=JSON.stringify(a);const g=AC[key]||(AC[key]=avInner(a));
+  return `<svg viewBox="0 -8 200 208" width="${s}" height="${s}" role="img" aria-label="ตัวละคร" style="display:inline-block;vertical-align:middle;max-width:100%;height:auto">${g}</svg>`;
+}
+let AV=null, tab='c';
+const getAV=()=>AV||(AV=Object.assign({c:'fox',exp:'happy'},ls.get('qa_av')||{}));
+const CATS=[['c','ตัวละคร',CH],['hat','หมวก',HAT],['hair','ผม',HAIR],['glasses','แว่น',GL],['outfit','ชุด',OUT],['acc','ของแต่งตัว',ACC],['exp','สีหน้า',EXP]];
+function drawCreator(){
+  const box=$('#creator');if(!box)return;getAV();
+  const cat=CATS.find(x=>x[0]===tab), ids=Object.keys(cat[2]), opt=tab!=='c'&&tab!=='exp';
+  box.innerHTML=`<div class="cr"><div class="pv">${avSvg(AV,240)}</div><div>
+   <div class="tabs">${CATS.map(x=>`<button class="${x[0]===tab?'':'alt'}" data-t="${x[0]}">${x[1]}</button>`).join('')}</div>
+   <div class="grid">${opt?`<button class="it ${AV[tab]?'':'on'}" data-i="">ถอด</button>`:''}${ids.map(i=>`<button class="it ${AV[tab]===i?'on':''}" data-i="${i}" aria-label="${i}">${avSvg({...AV,[tab]:i},60)}</button>`).join('')}</div>
+   <div class="row"><button class="alt" id="rnd">สุ่มชุด</button><button class="alt" id="rst">รีเซ็ต</button></div></div></div>`;
+  const save=()=>{ls.set('qa_av',AV);drawCreator()};
+  box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;drawCreator()});
+  box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{AV[tab]=b.dataset.i||null;save()});
+  const pick=o=>{const k=Object.keys(o);return k[Math.floor(Math.random()*k.length)]}, maybe=o=>Math.random()<.7?pick(o):null;
+  $('#rnd').onclick=()=>{AV={c:pick(CH),hat:maybe(HAT),hair:maybe(HAIR),glasses:maybe(GL),outfit:maybe(OUT),acc:maybe(ACC),exp:pick(EXP)};save()};
+  $('#rst').onclick=()=>{AV={c:'fox',exp:'happy'};save()};
+}
 
 function init(){
   if(SUPABASE_URL.includes('YOUR-PROJECT')){app.innerHTML='<div class="card"><h2>ยังไม่ได้ตั้งค่า Supabase</h2><p>เปิดไฟล์ index.html แล้วใส่ SUPABASE_URL และ SUPABASE_KEY ที่ต้น &lt;script&gt;</p></div>';return}
@@ -97,16 +218,12 @@ function home(joinErr,adminErr){
   <div class="card"><h2>เข้าร่วมเกม</h2>
    <label>ชื่อของคุณ</label><input id="nm" maxlength="20" autocomplete="off">
    <label>รหัสห้อง</label><input id="cd" inputmode="numeric" maxlength="4">
-   <label>เลือกตัวละคร</label><div class="row" style="margin:6px 0 12px">${AVS.map(a=>`<button class="av ${a===pickAv?'on':''}" data-av="${a}" aria-label="ตัวละคร ${a}">${a}</button>`).join('')}</div>
-   <label>เลือกสี</label><div class="row" style="margin:6px 0 16px">${COLS.map(c=>`<button class="sw ${c===pickCol?'on':''}" data-col="${c}" style="background:${c}" aria-label="สี ${c}"></button>`).join('')}</div>
+   <label>แต่งตัวละครของคุณ</label><div id="creator" style="margin:8px 0 14px"></div>
    <p id="err" style="color:#b3261e;margin:0 0 10px">${joinErr||''}</p>
-   <button class="big" id="join">เข้าห้อง</button></div>
+   <button class="big" id="join">บันทึกและเข้าห้อง</button></div>
   <div class="card"><h2>สำหรับผู้ควบคุมเกม</h2><label>รหัสผู้ควบคุม</label><input id="ap" type="password" autocomplete="off"><p style="color:#b3261e;margin:0 0 10px">${adminErr||''}</p><button class="big" id="mk">สร้างห้องใหม่</button></div>`;
-  document.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{pickAv=b.dataset.av;keep();home()});
-  document.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{pickCol=b.dataset.col;keep();home()});
-  function keep(){window._nm=$('#nm').value;window._cd=$('#cd').value}
   if(window._nm)$('#nm').value=window._nm; if(window._cd)$('#cd').value=window._cd;
-  $('#join').onclick=join; $('#mk').onclick=mkRoom;
+  drawCreator(); $('#join').onclick=join; $('#mk').onclick=mkRoom;
 }
 async function mkRoom(){
   if($('#ap').value!==ADMIN_PASSWORD){home('','รหัสผู้ควบคุมไม่ถูกต้อง');return}
@@ -116,12 +233,12 @@ async function mkRoom(){
   code=c;isAdmin=true;ls.set('qa_admin',c);start();
 }
 async function join(){
-  const name=$('#nm').value.trim(), c=$('#cd').value.trim();
+  const name=$('#nm').value.trim(), c=$('#cd').value.trim();window._nm=name;window._cd=c;
   if(!name||c.length!==4){home('กรอกชื่อและรหัสห้อง 4 หลักให้ครบ');return}
   const {data:r}=await sb.from('rooms').select('*').eq('code',c).maybeSingle();
   if(!r){home('ไม่พบห้องนี้ ตรวจรหัสอีกครั้ง');return}
   if(r.status!=='lobby'){home('เกมเริ่มไปแล้ว เข้าร่วมไม่ได้');return}
-  const {data,error}=await sb.from('players').insert({room_code:c,name,avatar:pickAv,color:pickCol}).select().single();
+  const {data,error}=await sb.from('players').insert({room_code:c,name,avatar:JSON.stringify(getAV()),color:(CH[getAV().c]||CH.fox).c}).select().single();
   if(error){home(error.code==='23505'?'ชื่อนี้ถูกใช้แล้ว ลองชื่ออื่น':'เข้าห้องไม่สำเร็จ: '+error.message);return}
   me=data;ls.set('qa_me',me);code=c;start();
 }
@@ -172,14 +289,14 @@ function scores(){
     return {...p,pts:a.reduce((s,x)=>s+x.points,0),right,wrong:Q.length-right};
   }).sort((x,y)=>y.pts-x.pts||y.right-x.right||x.name.localeCompare(y.name)).map((x,i)=>({...x,rank:i+1}));
 }
-function chip(p){return `<span class="chip" style="background:${p.color}">${p.avatar} ${esc(p.name)}</span>`}
+function chip(p){return `<span class="chip" style="background:${p.color}">${avSvg(p.avatar,30)} ${esc(p.name)}</span>`}
 function board(full){
   const s=scores();
   return `<div class="wrap"><table><tr><th>อันดับ</th><th>ชื่อ</th><th class="n">คะแนน</th>${full?'<th class="n">ถูก</th><th class="n">ผิด</th>':''}</tr>
-  ${s.map(p=>`<tr class="${me&&p.id===me.id?'me':''}"><td>${p.rank}</td><td>${p.avatar} ${esc(p.name)}</td><td class="n">${p.pts}</td>${full?`<td class="n">${p.right}</td><td class="n">${p.wrong}</td>`:''}</tr>`).join('')}</table></div>`;
+  ${s.map(p=>`<tr class="${me&&p.id===me.id?'me':''}"><td>${p.rank}</td><td>${avSvg(p.avatar,34)} ${esc(p.name)}</td><td class="n">${p.pts}</td>${full?`<td class="n">${p.right}</td><td class="n">${p.wrong}</td>`:''}</tr>`).join('')}</table></div>`;
 }
 function podium(){
-  const s=scores(), g=i=>s[i]?`<div class="pod p${i+1}"><div class="e">${['🏆','🥈','🥉'][i]}</div><div class="n">${s[i].avatar} ${esc(s[i].name)}</div><div>${s[i].pts} คะแนน</div><div>${['ชนะเลิศ','รองชนะเลิศ','อันดับสาม'][i]}</div></div>`:'';
+  const s=scores(), g=i=>s[i]?`<div class="pod p${i+1}"><div class="e">${['🏆','🥈','🥉'][i]}</div>${avSvg(s[i].avatar,i?100:130)}<div class="n">${esc(s[i].name)}</div><div>${s[i].pts} คะแนน</div><div>${['ชนะเลิศ','รองชนะเลิศ','อันดับสาม'][i]}</div></div>`:'';
   return `<div class="podium">${g(1)}${g(0)}${g(2)}</div>`;
 }
 function exportRows(){return scores().map(p=>({'อันดับ':p.rank,'ชื่อผู้เล่น':p.name,'คะแนนรวม':p.pts,'ตอบถูก':p.right,'ตอบผิด':p.wrong}))}
@@ -228,8 +345,8 @@ function renderAdmin(){
 }
 function renderPlayer(){
   const s=room.status, q=Q[room.q_index], mine=answers.find(a=>a.player_id===me.id&&a.q_index===room.q_index);
-  let h=`<div class="meta"><span>${me.avatar} ${esc(me.name)}</span><span>ห้อง ${code}</span></div>`;
-  if(s==='lobby')h+=`<div class="big-emoji" style="margin-top:40px">${me.avatar}</div><h1 style="text-align:center">เข้าห้องแล้ว</h1><p class="sub" style="text-align:center">รอผู้ควบคุมกดเริ่มเกม</p>
+  let h=`<div class="meta"><span>${avSvg(me.avatar,34)} ${esc(me.name)}</span><span>ห้อง ${code}</span></div>`;
+  if(s==='lobby')h+=`<div style="text-align:center;margin-top:16px">${avSvg(me.avatar,190)}</div><h1 style="text-align:center">เข้าห้องแล้ว</h1><p class="sub" style="text-align:center">รอผู้ควบคุมกดเริ่มเกม</p>
     <div class="card"><div class="chips">${players.map(chip).join('')}</div></div><p style="text-align:center"><button class="alt" id="leave">ออกจากห้อง</button></p>`;
   else if(s==='question'){
     const over=left()<=0;
